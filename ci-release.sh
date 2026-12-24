@@ -12,7 +12,7 @@ case "$target" in
   ubuntu24.04|debian13)
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
-    apt-get install -y --no-install-recommends build-essential cmake pkg-config qt6-base-dev libhidapi-dev dpkg-dev python3 pipewire-bin pulseaudio-utils ca-certificates
+    apt-get install -y --no-install-recommends build-essential cmake pkg-config qt6-base-dev libhidapi-dev dpkg-dev python3 pipewire-bin pulseaudio-utils ca-certificates file
     bash build-linux.sh
     package="build-linux/e2mix_${version}_amd64.deb"
     test -f "$package"
