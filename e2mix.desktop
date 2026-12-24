@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=E2Mix
+Comment=TOPPING E2x2 mixer
+Exec=E2Mix
+TryExec=E2Mix
+Icon=e2mix
+StartupNotify=false
+Terminal=false
+Categories=AudioVideo;Audio;

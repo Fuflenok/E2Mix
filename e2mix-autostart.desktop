@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=E2Mix
+Comment=TOPPING E2x2 background mixer
+Exec=E2Mix --background
+TryExec=E2Mix
+Icon=e2mix
+Terminal=false
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

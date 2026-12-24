@@ -1,0 +1,45 @@
+# Build outputs and packages
+/build*/
+!/build.cmd
+!/build-linux.sh
+/out/
+/outputs/
+/work/
+/CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CPack*.cmake
+CTestTestfile.cmake
+Testing/
+*.exe
+*.obj
+*.o
+*.pdb
+*.dll
+*.lib
+*.a
+*.so
+*.deb
+*.zip
+*.bmp
+
+# Device/session diagnostics and personal presets
+/e2x2-*.txt
+/*diagnostic*.txt
+*.log
+*.e2mix
+*.TPwork
+
+# Python and local tooling
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.vscode/
+.idea/
+.vs/
+.codex/
+.agents/
+.DS_Store
+Thumbs.db
