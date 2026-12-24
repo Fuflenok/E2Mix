@@ -80,7 +80,7 @@ jobs:
         env:
           GH_TOKEN: "${{ github.token }}"
           GH_REPO: "${{ github.repository }}"
-          RELEASE_TAG: "${{ github.ref_type == 'tag' && github.ref_name || 'v0.29.0-compat.1' }}"
+          RELEASE_TAG: "${{ github.ref_type == 'tag' && github.ref_name || format('v0.29.0-compat.{0}', github.run_number) }}"
           RELEASE_SHA: "${{ github.sha }}"
         run: |
           cd release
