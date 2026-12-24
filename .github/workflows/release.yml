@@ -1,0 +1,92 @@
+name: Build experimental release
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v0.29.0-compat.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2mix-compat-release
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: ubuntu24.04
+            image: ubuntu:24.04
+          - target: debian13
+            image: debian:13
+          - target: fedora
+            image: fedora:latest
+          - target: arch
+            image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, test and install native package
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/out:/out" "${{ matrix.image }}" bash /src/ci-release.sh "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "${{ matrix.target }}"
+          path: out/*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build x64 and test
+        shell: pwsh
+        run: |
+          cmake -S . -B build-windows -A x64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build-windows --config Release --parallel 2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ctest --test-dir build-windows -C Release --output-on-failure
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package,out | Out-Null
+          Copy-Item build-windows/Release/E2Mix.exe,LICENSE,README.md package/
+          Compress-Archive -Path package/* -DestinationPath out/E2Mix-0.29.0-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Verify assets and publish experimental prerelease
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          GH_REPO: "${{ github.repository }}"
+          RELEASE_TAG: "${{ github.ref_type == 'tag' && github.ref_name || 'v0.29.0-compat.1' }}"
+          RELEASE_SHA: "${{ github.sha }}"
+        run: |
+          cd release
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 5
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$RELEASE_TAG" --target "$RELEASE_SHA" --prerelease \
+            --title "E2Mix 0.29.0 — experimental cross-platform builds" \
+            --notes "Compatibility is not guaranteed. Native x86-64 packages for Ubuntu 24.04/Mint 22, Debian 13, Fedora, Arch Linux and Windows. CI build and offline tests passed; Linux package installation was also checked in containers. Physical hardware, live PipeWire and desktop integration have not been verified across these targets. Windows requires the official TOPPING driver. See README for installation." \
+            ./*
