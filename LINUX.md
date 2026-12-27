@@ -30,7 +30,7 @@ When stereo pairs are enabled, E2Mix selects the **Pro Audio** profile for the E
 
 The audio helpers create named playback and capture pairs. They run in the background with the tray application. Stereo, Mono 1 and Mono 2 control the analog capture presentation. The hardware mix buses remain independent of the virtual stereo pairs. If a pair is unavailable, check the device profile and whether audio pairs are enabled in E2Mix.
 
-The sample rate and quantum settings act on PipeWire's graph. Very small buffers at high sample rates may cause XRUNs depending on system load. The displayed HID meters are derived from hardware reports; POST mode is an estimate based on relevant software settings.
+The sample rate and quantum settings act on PipeWire's graph. Very small buffers at high sample rates may cause XRUNs depending on system load. The displayed HID meters are derived from hardware reports; POST mode is an estimate based on relevant software settings. Peaks from -1.0 to 0.0 dBFS use an amber warning; only positive HID levels or estimated positive post-gain levels trigger red OVER / EST OVER indicators (held for two seconds where applicable). HID does not expose a verified hardware clip flag, so these are level warnings, not proof of analog or digital waveform clipping.
 
 ## Presets and background operation
 
