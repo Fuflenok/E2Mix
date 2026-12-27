@@ -62,10 +62,20 @@ int main(int argc,char**argv){
  m.observe(-240,t);m.observe(-20,t+milliseconds(100));m.observe(-300,t+milliseconds(120));
  auto v=e2::meterView(m,true,0,false,false,t+milliseconds(150));assert(v.level==-300&&v.peak==-20&&!v.rawClip);
  v=e2::meterView(m,true,4,false,true,t+milliseconds(150));assert(v.level==-260&&v.peak==20&&v.estimateClip&&!v.rawClip);
- m.observe(0,t+milliseconds(200));v=e2::meterView(m,true,0,false,false,t+milliseconds(750));assert(!v.fresh&&v.held&&v.level==0&&v.rawClip);
+ // Full scale and the near-peak range remain warnings, not overloads.
+ {e2::MeterReading near;
+  near.observe(-10,t);auto a=e2::meterView(near,true,0,false,false,t);assert(a.nearFullScale&&!a.rawClip&&!a.estimateClip);
+  near.observe(-11,t+seconds(3));a=e2::meterView(near,true,0,false,false,t+seconds(3));assert(!a.nearFullScale&&!a.rawClip);
+  near.observe(0,t+seconds(6));a=e2::meterView(near,true,0,false,true,t+seconds(6));assert(a.level==0&&a.nearFullScale&&!a.rawClip&&!a.estimateClip);
+  a=e2::meterView(near,true,0,false,true,t+seconds(6)+milliseconds(500));assert(a.held&&a.level==0&&!a.rawClip&&!a.estimateClip);
+  near.observe(-10,t+seconds(9));a=e2::meterView(near,true,1,false,true,t+seconds(9));assert(a.level==0&&a.nearFullScale&&!a.estimateClip);
+  a=e2::meterView(near,true,2,false,true,t+seconds(9));assert(a.level==10&&a.estimateClip&&!a.rawClip);
+  near.observe(1,t+seconds(12));a=e2::meterView(near,true,0,false,false,t+seconds(12));assert(a.rawClip&&a.nearFullScale);
+ }
+ m.observe(1,t+milliseconds(200));v=e2::meterView(m,true,0,false,false,t+milliseconds(750));assert(!v.fresh&&v.held&&v.level==1&&v.rawClip);
  v=e2::meterView(m,true,0,true,true,t+milliseconds(750));assert(v.level==-1500&&v.peak==-1500&&v.rawClip&&!v.estimateClip);
- m.observe(-300,t+milliseconds(800));v=e2::meterView(m,true,0,false,false,t+milliseconds(850));assert(v.fresh&&!v.held&&v.level==-300&&v.peak==0&&v.rawClip);
- {auto reset=m;reset.resetHold();auto after=e2::meterView(reset,true,0,false,false,t+milliseconds(850));assert(after.fresh&&after.level==-300&&after.peak==-300&&!after.rawClip);reset.observe(0,t+milliseconds(900));assert(e2::meterView(reset,true,0,false,false,t+milliseconds(910)).rawClip);}
+ m.observe(-300,t+milliseconds(800));v=e2::meterView(m,true,0,false,false,t+milliseconds(850));assert(v.fresh&&!v.held&&v.level==-300&&v.peak==1&&v.rawClip);
+ {auto reset=m;reset.resetHold();auto after=e2::meterView(reset,true,0,false,false,t+milliseconds(850));assert(after.fresh&&after.level==-300&&after.peak==-300&&!after.rawClip);reset.observe(0,t+milliseconds(900));assert(!e2::meterView(reset,true,0,false,false,t+milliseconds(910)).rawClip);reset.observe(1,t+milliseconds(920));assert(e2::meterView(reset,true,0,false,false,t+milliseconds(930)).rawClip);}
  v=e2::meterView(m,false,0,false,false,t+milliseconds(850));assert(!v.fresh&&!v.rawClip&&v.peak==-1500);
  m.observe(-300,t+milliseconds(2300));v=e2::meterView(m,true,0,false,false,t+milliseconds(2350));assert(v.fresh&&!v.rawClip&&v.peak==-300);
  feed(0x2105,-175);feed(0x2205,-320);

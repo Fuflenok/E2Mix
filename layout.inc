@@ -18,17 +18,18 @@ string gainText(int value){return value<=-90?"-inf dB":string(value>0?"+":"")+to
 void section(int x,int y,int w,int h){rounded(x,y,w,h,7,card,border);}
 void inset(int x,int y,int w,int h){rounded(x,y,w,h,5,0x1d2426,border);}
 string signalText(const e2::MeterView& v,bool estimate){
- if(v.rawClip)return v.held?"CLIP HOLD":estimate?"HID CLIP":"CLIP";
- if(v.estimateClip)return "EST CLIP";
+ if(v.rawClip)return v.held?"OVER HOLD":estimate?"HID OVER":"OVER";
+ if(v.estimateClip)return "EST OVER";
+ if(v.held&&v.level==0)return "0 dB HOLD";
  if(!v.fresh&&!v.held)return "--";
- return v.level<=-1000?"-inf dBFS":string(v.level<0?"-":v.level>0?"+":"")+to_string(abs(v.level)/10)+"."+to_string(abs(v.level)%10)+" dBFS";
+ return v.level<=-1000?"-inf dBFS":string(v.level<0?"-":v.level>0?"+":"")+to_string(abs(v.level)/10)+"."+to_string(abs(v.level)%10)+(v.held?" HOLD":" dBFS");
 }
 e2::MeterView signalView(int index,int gain=0,bool mute=false,bool estimate=true){
  if(index<0||index>=int(dataNow.meters.size()))return {};
  return e2::meterView(dataNow.meters[index],dataNow.connected,gain,mute,estimate&&estimatedMeters);
 }
 void signalReadout(int x,int y,int w,int h,const e2::MeterView& v,bool estimate=true){
- bool clip=v.rawClip||v.estimateClip;label(x,y,w,h,signalText(v,estimate&&estimatedMeters),clip?red:dim,10);
+ bool clip=v.rawClip||v.estimateClip;label(x,y,w,h,signalText(v,estimate&&estimatedMeters),clip?red:v.nearFullScale?amber:dim,10);
 }
 // Segmented LED meters, with independent peak and clip caps. No image assets.
 void meterSegments(int x,int y,int w,int h,const e2::MeterView& v,bool horizontal=false,int index=-1){
@@ -40,10 +41,10 @@ void meterSegments(int x,int y,int w,int h,const e2::MeterView& v,bool horizonta
    int start=j*extent/count,end=(j+1)*extent/count-2;
    if(end<=start)continue;
    int color=0x303a38;
-   if(level>start)color=v.held?0xa35b57:j>=18?amber:j>=14?0x9fce9b:mint;
+   if(level>start)color=v.held&&v.rawClip?0xa35b57:j>=18?amber:j>=14?0x9fce9b:mint;
    if(horizontal)box(x+start,y+1,end-start,h-2,color);else box(x+1,y+h-end,w-2,end-start,color);
  }
- if(v.peak>-600){int p=min(extent-2,peak);if(horizontal)box(x+p,y,2,h,v.peak>=0?red:pale);else box(x,y+h-p-2,w,2,v.peak>=0?red:pale);}
+ if(v.peak>-600){int p=min(extent-2,peak);if(horizontal)box(x+p,y,2,h,e2::reportedOverload(v.peak)?red:v.nearFullScale?amber:pale);else box(x,y+h-p-2,w,2,e2::reportedOverload(v.peak)?red:v.nearFullScale?amber:pale);}
  if(v.rawClip||v.estimateClip){if(horizontal)box(x+w-4,y,4,h,red);else box(x,y,w,4,red);}
  if(index>=0)hits.push_back({x,y,w,h,[index](int,int){usb.resetMeterHold(index,dataNow.generation);},false});
 }

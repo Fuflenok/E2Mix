@@ -181,7 +181,7 @@ int WINAPI WinMain(HINSTANCE ins,HINSTANCE,LPSTR args,int){
  zoom=scales[0];int pref=GetPrivateProfileIntW(L"Display",L"Scale",100,ini().c_str());
  for(int z:scales)if(z<=pref&&fits(z,area))zoom=z;
  auto sz=sizeFor(zoom);
- wnd=CreateWindowW(cls.lpszClassName,L"E2Mix 0.30.0   /   E2x2",style,area.left+(area.right-area.left-sz.cx)/2,area.top+(area.bottom-area.top-sz.cy)/2,sz.cx,sz.cy,NULL,NULL,ins,NULL);
+ wnd=CreateWindowW(cls.lpszClassName,L"E2Mix 0.30.1   /   E2x2",style,area.left+(area.right-area.left-sz.cx)/2,area.top+(area.bottom-area.top-sz.cy)/2,sz.cx,sz.cy,NULL,NULL,ins,NULL);
  if(!wnd)return 2;
  if(string(args)!="--test"){
    estimatedMeters=GetPrivateProfileIntW(L"Display",L"PostMeters",1,ini().c_str())!=0;
@@ -433,7 +433,7 @@ int main(int argc,char** argv){
  estimatedMeters=display.value("PostMeters",true).toBool();
  auto position=display.value("WindowPosition");if(position.isValid()&&QGuiApplication::screenAt(position.toPoint()))panel.move(position.toPoint());
  applyZoom(display.value("Scale",100).toInt());
- panel.setWindowTitle("E2Mix 0.30.0   /   E2x2");
+ panel.setWindowTitle("E2Mix 0.30.1   /   E2x2");
  QMenu trayMenu;
  auto showAction=trayMenu.addAction("Open E2Mix");QObject::connect(showAction,&QAction::triggered,&panel,showPanel);
  auto audioAction=trayMenu.addAction("Stop stereo pairs");QObject::connect(audioAction,&QAction::triggered,&panel,[]{setAudioPairsWanted(!stereoPairsWanted);});

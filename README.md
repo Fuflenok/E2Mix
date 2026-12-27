@@ -20,7 +20,7 @@ A native, unofficial control application for the **TOPPING E2x2** USB audio inte
 - Hardware control uses HID, not a replacement kernel driver. Some state is last-known or command-sent rather than full device readback; POST meters are estimates, not calibrated hardware post-fader measurements.
 - A Windows development build is retained for protocol/UI tests. It does not replace the proprietary Windows audio driver.
 
-Development version: **0.30.0**. E2Mix automatically selects Pro Audio for the E2x2 when stereo pairs are enabled and waits for the required channels and virtual devices. The Linux Python suite (21 offline tests) passed; live audio and hardware behavior still require verification.
+Development version: **0.30.1**. Near-full-scale peaks are amber; a 0.0 dBFS HID value alone no longer triggers a red overload warning. Positive HID or estimated readings are marked OVER rather than claiming confirmed waveform clipping. E2Mix automatically selects Pro Audio for the E2x2 when stereo pairs are enabled and waits for the required channels and virtual devices. The Linux Python suite (21 offline tests) passed; live audio and hardware behavior still require verification.
 
 ## Experimental release packages
 

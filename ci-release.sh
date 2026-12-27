@@ -3,7 +3,7 @@
 set -euo pipefail
 export QT_QPA_PLATFORM=offscreen
 target="$1"
-version=0.30.0
+version=0.30.1
 mkdir -p /tmp/e2mix-src /out
 cp -a /src/. /tmp/e2mix-src/
 cd /tmp/e2mix-src

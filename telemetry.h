@@ -36,6 +36,10 @@ struct Reading{int value=0;Clock::time_point at{};};
 // diagnostics; clamp extreme values for safe drawing instead of dropping a report.
 // A positive extreme is displayed as overload, not an exact calibrated dB value.
 inline constexpr auto meterHold=std::chrono::seconds(2);
+// HID reports are quantized level readings, not a hardware clip flag.
+// Exactly 0 dBFS may simply be full scale rounded to the nearest 0.1 dB.
+inline constexpr int nearFullScaleDb=-10; // -1.0 dBFS
+inline bool reportedOverload(int level){return level>0;}
 struct MeterReading:Reading{
  int32_t raw=0;
  int peak=-1500;
@@ -44,7 +48,7 @@ struct MeterReading:Reading{
  void observe(int32_t sample,Clock::time_point now){
    raw=sample;value=std::clamp(sample,int32_t(-1500),int32_t(120));at=now;
    if(peakAt==Clock::time_point{}||now-peakAt>=meterHold||value>=peak){peak=value;peakAt=now;}
-   if(sample>=0)clipAt=now;
+   if(reportedOverload(sample))clipAt=now;
  }
 };
 inline bool heldAt(Clock::time_point at,Clock::time_point now){
@@ -133,7 +137,7 @@ inline int postLevel(int raw,int db,bool muted){
 }
 struct MeterView{
  int level=-1500,peak=-1500;
- bool fresh=false,held=false,rawClip=false,estimateClip=false;
+ bool fresh=false,held=false,rawClip=false,estimateClip=false,nearFullScale=false;
 };
 inline MeterView meterView(const MeterReading& m,bool connected,int gain,bool muted,bool estimate,Clock::time_point now=Clock::now()){
  MeterView v;
@@ -141,13 +145,14 @@ inline MeterView meterView(const MeterReading& m,bool connected,int gain,bool mu
  auto adjusted=[&](int db){return estimate?postLevel(db,gain,muted):db;};
  v.fresh=meterFresh(m,now);
  v.rawClip=heldAt(m.clipAt,now);
- // If the device stops reporting at saturation, briefly retain the last
- // clipped level, explicitly marked as held rather than live.
- v.held=!v.fresh&&v.rawClip&&m.value>=0&&heldAt(m.at,now);
+ // At full scale or above, retain a briefly missing report without
+ // assuming that a 0.0 dBFS reading proves clipping.
+ v.held=!v.fresh&&m.value>=0&&heldAt(m.at,now);
  if(v.fresh||v.held)v.level=adjusted(m.value);
  if(heldAt(m.peakAt,now))v.peak=adjusted(m.peak);
  else if(v.fresh)v.peak=v.level;
- v.estimateClip=estimate&&(v.level>=0||v.peak>=0);
+ v.estimateClip=estimate&&(reportedOverload(v.level)||reportedOverload(v.peak));
+ v.nearFullScale=v.level>=nearFullScaleDb||v.peak>=nearFullScaleDb;
  return v;
 }
 
