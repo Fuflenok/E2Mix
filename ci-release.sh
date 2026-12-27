@@ -9,7 +9,7 @@ cp -a /src/. /tmp/e2mix-src/
 cd /tmp/e2mix-src
 chmod +x postinst
 case "$target" in
-  ubuntu24.04|debian13)
+  ubuntu24.04|ubuntu26.04|debian13)
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
     apt-get install -y --no-install-recommends build-essential cmake pkg-config qt6-base-dev libhidapi-dev dpkg-dev python3 pipewire-bin pulseaudio-utils ca-certificates file
