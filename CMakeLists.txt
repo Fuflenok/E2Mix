@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(E2Mix VERSION 0.29.0 LANGUAGES CXX)
+project(E2Mix VERSION 0.30.0 LANGUAGES CXX)
 find_package(Threads REQUIRED)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
