@@ -20,7 +20,7 @@ A native, unofficial control application for the **TOPPING E2x2** USB audio inte
 - Hardware control uses HID, not a replacement kernel driver. Some state is last-known or command-sent rather than full device readback; POST meters are estimates, not calibrated hardware post-fader measurements.
 - A Windows development build is retained for protocol/UI tests. It does not replace the proprietary Windows audio driver.
 
-Development version: **0.29.0**. Automated Windows UI, HID, routing and Python tests passed for this version; the Linux build and hardware behavior of this latest version still require verification on Mint.
+Development version: **0.30.0**. E2Mix automatically selects Pro Audio for the E2x2 when stereo pairs are enabled and waits for the required channels and virtual devices. The Linux Python suite (21 offline tests) passed; live audio and hardware behavior still require verification.
 
 ## Experimental release packages
 
@@ -49,7 +49,7 @@ sudo apt install build-essential cmake pkg-config qt6-base-dev libhidapi-dev dpk
 bash install-linux.sh
 ```
 
-Quit any older E2Mix instance via its tray menu before installing. Unplug and reconnect the audio interface after installation if needed. Run E2Mix as your regular user, select the device's **Pro Audio** profile where required, and open the mixer from the application menu.
+Quit any older E2Mix instance via its tray menu before installing. Unplug and reconnect the audio interface after installation if needed. Run E2Mix as your regular user and open the mixer from the application menu. Enabling stereo pairs selects the E2x2 **Pro Audio** profile automatically.
 
 See [Linux setup and troubleshooting](LINUX.md) for additional information. The installer builds a local `.deb`; there is no vendor firmware, Windows driver DLL, or binary package committed to this repository.
 

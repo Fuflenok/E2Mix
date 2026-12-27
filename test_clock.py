@@ -111,8 +111,11 @@ class BackgroundTests(unittest.TestCase):
         from unittest.mock import Mock
         process=Mock()
         process.poll.return_value=None
-        with patch("mint.os.getppid", side_effect=[1000,1]),patch("mint.signal.signal"),patch("mint.sp.Popen",return_value=process),contextlib.redirect_stdout(io.StringIO()):
-            mint.run_bridges([["pw-loopback"]],managed=True)
+        snapshot=AnalogModeTests();snapshot.setUp()
+        hardware=[o for o in snapshot.snapshot if o["id"] in (10,20,21)]
+        commands=mint.pairs(hardware,analog_only=True)
+        with patch("mint.os.getppid", side_effect=[1000,1]),patch("mint.signal.signal"),patch("mint.graph",return_value=hardware),patch("mint.sp.Popen",return_value=process),contextlib.redirect_stdout(io.StringIO()):
+            mint.run_bridges(commands,managed=True)
         process.terminate.assert_called_once()
         process.wait.assert_called_once()
     def test_desktop_entries(self):

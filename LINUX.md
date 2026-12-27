@@ -26,7 +26,7 @@ sudo udevadm control --reload-rules
 
 ## Audio setup
 
-Select the **Pro Audio** profile for E2x2 in your desktop audio configuration when using the multiple channel pairs. E2Mix does not change the ALSA/PipeWire profile automatically.
+When stereo pairs are enabled, E2Mix selects the **Pro Audio** profile for the E2x2 automatically and waits for all six input and output channels. Profile changes may briefly interrupt audio on the E2x2. Other sound cards are not modified; the Pro Audio profile remains selected when stereo pairs are stopped. Disable stereo pairs first if you want to select a different profile manually.
 
 The audio helpers create named playback and capture pairs. They run in the background with the tray application. Stereo, Mono 1 and Mono 2 control the analog capture presentation. The hardware mix buses remain independent of the virtual stereo pairs. If a pair is unavailable, check the device profile and whether audio pairs are enabled in E2Mix.
 

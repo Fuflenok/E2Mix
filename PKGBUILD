@@ -1,6 +1,6 @@
 # Local package recipe; build from the E2Mix source checkout.
 pkgname=e2mix
-pkgver=0.29.0
+pkgver=0.30.0
 pkgrel=1
 pkgdesc='Unofficial TOPPING E2x2 control application'
 arch=('x86_64')
@@ -17,7 +17,7 @@ build() {
 check() {
   QT_QPA_PLATFORM=offscreen ctest --test-dir "$srcdir/build" --output-on-failure
   cd "$startdir"
-  python -m unittest test_clock -q
+  python -m unittest test_clock test_mint_profile -q
 }
 package() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/build"

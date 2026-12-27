@@ -1,4 +1,4 @@
-name: Build experimental release
+name: Build experimental release 0.30.0
 on:
   workflow_dispatch:
   push:
@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/release.yml'
     tags:
-      - 'v0.29.0-compat.*'
+      - 'v0.30.0'
 
 permissions:
   contents: read
@@ -64,7 +64,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force package,out | Out-Null
           Copy-Item build-windows/Release/E2Mix.exe,LICENSE,README.md package/
-          Compress-Archive -Path package/* -DestinationPath out/E2Mix-0.29.0-windows-x64.zip
+          Compress-Archive -Path package/* -DestinationPath out/E2Mix-0.30.0-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -85,13 +85,13 @@ jobs:
         env:
           GH_TOKEN: "${{ github.token }}"
           GH_REPO: "${{ github.repository }}"
-          RELEASE_TAG: "${{ github.ref_type == 'tag' && github.ref_name || format('v0.29.0-compat.{0}', github.run_number) }}"
+          RELEASE_TAG: "${{ github.ref_type == 'tag' && github.ref_name || 'v0.30.0' }}"
           RELEASE_SHA: "${{ github.sha }}"
         run: |
           cd release
           test "$(find . -maxdepth 1 -type f | wc -l)" -eq 6
           sha256sum * > SHA256SUMS.txt
           gh release create "$RELEASE_TAG" --target "$RELEASE_SHA" --prerelease \
-            --title "E2Mix 0.29.0 — experimental cross-platform builds" \
-            --notes "Compatibility is not guaranteed. Native x86-64 packages for Ubuntu 24.04/Mint 22, Ubuntu 26.04/Mint 27, Debian 13, Fedora, Arch Linux and Windows. CI build and offline tests passed; Linux package installation was also checked in containers. Physical hardware, live PipeWire and desktop integration have not been verified across these targets. Windows requires the official TOPPING driver. See README for installation." \
+            --title "E2Mix 0.30.0 — experimental cross-platform builds" \
+            --notes "Automatically selects the E2x2 Pro Audio profile and verifies stereo pairs before activation. Compatibility is not guaranteed. Native x86-64 packages for Ubuntu 24.04/Mint 22, Ubuntu 26.04/Mint 27, Debian 13, Fedora, Arch Linux and Windows. CI build and offline tests passed; Linux package installation was also checked in containers. Physical hardware, live PipeWire and desktop integration have not been verified across these targets. Windows requires the official TOPPING driver. See README for installation." \
             ./*

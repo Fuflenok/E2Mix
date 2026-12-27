@@ -3,7 +3,7 @@
 set -euo pipefail
 export QT_QPA_PLATFORM=offscreen
 target="$1"
-version=0.29.0
+version=0.30.0
 mkdir -p /tmp/e2mix-src /out
 cp -a /src/. /tmp/e2mix-src/
 cd /tmp/e2mix-src
@@ -25,7 +25,7 @@ case "$target" in
     cmake -S . -B build-linux -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
     cmake --build build-linux --parallel 2
     ctest --test-dir build-linux --output-on-failure
-    python3 -m unittest test_clock -q
+    python3 -m unittest test_clock test_mint_profile -q
     printf '%s\n' 'if command -v udevadm >/dev/null 2>&1; then udevadm control --reload-rules || :; fi' > rpm-postinstall.sh
     cpack --config build-linux/CPackConfig.cmake -G RPM -B build-linux \
       -D CPACK_RPM_PACKAGE_LICENSE=GPL-3.0-only \

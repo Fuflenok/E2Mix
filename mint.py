@@ -1,5 +1,5 @@
 """Temporary PipeWire settings and E2x2 Pro Audio stereo pairs."""
-import argparse, json, subprocess as sp, time, sys, signal, re, os, select
+import argparse, json, subprocess as sp, time, sys, signal, re, os, select, fcntl
 
 ANALOG_MODES=("stereo","mono1","mono2")
 ANALOG_CAPTURE="e2mix.analog.capture"
@@ -8,14 +8,18 @@ ANALOG_SOURCE="e2mix.rec0"
 def props(obj):
     return obj.get("info", {}).get("props", {})
 
-def hardware_node(snapshot, role):
-    devices=[o["id"] for o in snapshot if o["type"].endswith(":Device")
+def hardware_device(snapshot):
+    devices=[o for o in snapshot if o["type"].endswith(":Device")
              and str(props(o).get("device.vendor.id","")).lower() in ("0x152a","5418")
              and str(props(o).get("device.product.id","")).lower() in ("0x8752","34642")]
     if len(devices)!=1:
         raise ValueError("Expected one 152a:8752 device in pw-dump")
+    return devices[0]
+
+def hardware_node(snapshot, role):
+    device=hardware_device(snapshot)
     nodes=[o for o in snapshot if o["type"].endswith(":Node")
-           and str(props(o).get("device.id"))==str(devices[0])
+           and str(props(o).get("device.id"))==str(device["id"])
            and props(o).get("media.class")==role]
     if len(nodes)!=1 or int(props(nodes[0]).get("audio.channels",0))!=6:
         raise ValueError("Select Pro Audio. Expected one six-channel "+role)
@@ -62,6 +66,92 @@ def pairs(snapshot, analog_mode="stereo", include_analog=True, analog_only=False
 
 def graph():
     return json.loads(sp.check_output(["pw-dump"],timeout=4))
+
+def pro_audio_ready(snapshot):
+    return tuple(hardware_node(snapshot, role)[0]["id"]
+                 for role in ("Audio/Sink", "Audio/Source"))
+
+
+def require_pro_audio():
+    """Select only the identified E2x2 card; wait for its replacement nodes."""
+    # The GUI starts two helpers concurrently. Serialize profile selection so the
+    # second helper cannot reset the graph while the first is creating bridges.
+    runtime=os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    fd=os.open(os.path.join(runtime,"e2mix-profile.lock"),
+               os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+    try:
+        lock_deadline=time.monotonic()+15
+        while True:
+            try:
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic()>=lock_deadline:
+                    raise RuntimeError("Timed out waiting for E2x2 profile selection")
+                time.sleep(.1)
+        snapshot=graph()
+        device=hardware_device(snapshot)
+        try:
+            pro_audio_ready(snapshot)
+            return snapshot
+        except ValueError:
+            pass
+        card_name=props(device).get("device.name")
+        if not card_name:
+            raise ValueError("E2x2 PipeWire card name unavailable")
+        cards=json.loads(sp.check_output(["pactl","-f","json","list","cards"],timeout=4))
+        matches=[card for card in cards if card.get("name")==card_name]
+        if len(matches)!=1:
+            raise ValueError("E2x2 not available through PipeWire PulseAudio")
+        active=matches[0].get("active_profile")
+        if isinstance(active,dict):active=active.get("name")
+        if active!="pro-audio":
+            profiles=matches[0].get("profiles",{})
+            names=profiles.keys() if isinstance(profiles,dict) else [p.get("name") for p in profiles]
+            if "pro-audio" not in names:
+                raise ValueError("E2x2 Pro Audio profile is not available")
+            result=sp.run(["pactl","set-card-profile",card_name,"pro-audio"],
+                          capture_output=True,text=True,timeout=4)
+            if result.returncode:
+                raise RuntimeError("Cannot select E2x2 Pro Audio: "+result.stderr.strip())
+        deadline=time.monotonic()+8
+        while True:
+            snapshot=graph()
+            try:
+                pro_audio_ready(snapshot)
+                return snapshot
+            except ValueError as exc:
+                if time.monotonic()>=deadline:
+                    raise RuntimeError("E2x2 Pro Audio did not expose six AUX channels: "+str(exc)) from exc
+                time.sleep(.1)
+    finally:
+        os.close(fd)
+
+
+def external_nodes(commands):
+    expected={}
+    for cmd in commands:
+        for index in (4,6):
+            config=json.loads(cmd[index])
+            if config.get("media.class") in ("Audio/Sink","Audio/Source"):
+                expected[config["node.name"]]=config["media.class"]
+    return expected
+
+
+def bridges_ready(snapshot, expected):
+    for name,role in expected.items():
+        nodes=[o for o in snapshot if o["type"].endswith(":Node")
+               and props(o).get("node.name")==name and props(o).get("media.class")==role]
+        if len(nodes)!=1:
+            raise ValueError("Waiting for unique virtual device "+name)
+        direction="in" if role=="Audio/Sink" else "out"
+        channels={props(o).get("audio.channel") for o in snapshot if o["type"].endswith(":Port")
+                  and str(props(o).get("node.id"))==str(nodes[0]["id"])
+                  and props(o).get("port.direction")==direction}
+        # Some adapters publish ports lazily when the first client connects.
+        if channels and not {"FL","FR"}.issubset(channels):
+            raise ValueError("Waiting for stereo ports on "+name)
+
 
 def analog_graph(snapshot, mode):
     if mode not in ANALOG_MODES:raise ValueError("Invalid analog input mode")
@@ -142,12 +232,24 @@ def run_bridges(commands, analog_mode=None, managed=False):
     def report(mode,ok,error="",verified=True):
         print(json.dumps({"analog_mode":mode,"ok":ok,"error":error,"verified":verified}),flush=True)
     try:
-        # Refuse a duplicate source rather than editing another process's links.
-        if analog_mode is not None:
-            for node in graph():
-                if node["type"].endswith(":Node") and props(node).get("node.name") in (ANALOG_CAPTURE,ANALOG_SOURCE):
-                    raise ValueError("Another Analog bridge already exists")
+        expected=external_nodes(commands)
+        reserved=set(expected)
+        if analog_mode is not None:reserved.add(ANALOG_CAPTURE)
+        snapshot=graph()
+        original_hardware=pro_audio_ready(snapshot)
+        for node in snapshot:
+            if node["type"].endswith(":Node") and props(node).get("node.name") in reserved:
+                raise ValueError("Another E2Mix bridge already exists: "+props(node)["node.name"])
         for cmd in commands:active.append(sp.Popen(cmd))
+        deadline=time.monotonic()+8
+        while not stopping:
+            if managed and os.getppid()!=parent:return
+            if any(p.poll() is not None for p in active):raise RuntimeError("pw-loopback stopped")
+            try:bridges_ready(graph(),expected);break
+            except ValueError:
+                if time.monotonic()>=deadline:raise
+                time.sleep(.1)
+        if stopping:return
         if analog_mode is not None:
             deadline=time.monotonic()+8
             while not stopping:
@@ -162,9 +264,16 @@ def run_bridges(commands, analog_mode=None, managed=False):
             mode=analog_mode
             pending=b""
         print("Audio bridges active. Ctrl+C to stop.",flush=True)
+        next_check=time.monotonic()+5
         while not stopping:
             if managed and os.getppid()!=parent:return
             if any(p.poll() is not None for p in active):raise RuntimeError("pw-loopback stopped")
+            if time.monotonic()>=next_check:
+                snapshot=graph()
+                if pro_audio_ready(snapshot)!=original_hardware:
+                    raise RuntimeError("E2x2 hardware nodes changed; restart audio bridges")
+                bridges_ready(snapshot,expected)
+                next_check=time.monotonic()+5
             if analog_mode is None:
                 time.sleep(.2)
                 continue
@@ -242,7 +351,8 @@ def main():
         print(json.dumps(actual))
         return
     include_analog=not args.no_analog
-    cmds=pairs(graph(),args.analog_mode,include_analog,args.action=="analog")
+    snapshot=graph() if args.action=="inspect" else require_pro_audio()
+    cmds=pairs(snapshot,args.analog_mode,include_analog,args.action=="analog")
     if args.action=="inspect":
         for cmd in cmds:print(cmd[2],cmd[4],cmd[6])
         return
