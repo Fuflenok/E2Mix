@@ -1,4 +1,5 @@
 name: Build experimental release 0.30.1
+# Rebuild v0.30.1 with the Windows SDK-safe HID test identifier.
 on:
   workflow_dispatch:
   push:
