@@ -1,6 +1,6 @@
 # Local package recipe; build from the E2Mix source checkout.
 pkgname=e2mix
-pkgver=0.30.0
+pkgver=0.30.1
 pkgrel=1
 pkgdesc='Unofficial TOPPING E2x2 control application'
 arch=('x86_64')
