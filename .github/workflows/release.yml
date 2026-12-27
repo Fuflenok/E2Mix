@@ -2,6 +2,9 @@ name: Build experimental release
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
     tags:
       - 'v0.29.0-compat.*'
 
@@ -22,6 +25,8 @@ jobs:
         include:
           - target: ubuntu24.04
             image: ubuntu:24.04
+          - target: ubuntu26.04
+            image: ubuntu:26.04
           - target: debian13
             image: debian:13
           - target: fedora
@@ -84,9 +89,9 @@ jobs:
           RELEASE_SHA: "${{ github.sha }}"
         run: |
           cd release
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 5
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 6
           sha256sum * > SHA256SUMS.txt
           gh release create "$RELEASE_TAG" --target "$RELEASE_SHA" --prerelease \
             --title "E2Mix 0.29.0 — experimental cross-platform builds" \
-            --notes "Compatibility is not guaranteed. Native x86-64 packages for Ubuntu 24.04/Mint 22, Debian 13, Fedora, Arch Linux and Windows. CI build and offline tests passed; Linux package installation was also checked in containers. Physical hardware, live PipeWire and desktop integration have not been verified across these targets. Windows requires the official TOPPING driver. See README for installation." \
+            --notes "Compatibility is not guaranteed. Native x86-64 packages for Ubuntu 24.04/Mint 22, Ubuntu 26.04/Mint 27, Debian 13, Fedora, Arch Linux and Windows. CI build and offline tests passed; Linux package installation was also checked in containers. Physical hardware, live PipeWire and desktop integration have not been verified across these targets. Windows requires the official TOPPING driver. See README for installation." \
             ./*
