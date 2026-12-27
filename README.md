@@ -24,13 +24,14 @@ Development version: **0.29.0**. Automated Windows UI, HID, routing and Python t
 
 ## Experimental release packages
 
-**Compatibility is not guaranteed.** Linux Mint is the primary development target. Builds for Ubuntu 24.04 / Mint 22, Debian 13, Fedora, Arch Linux and Windows x64 are experimental; a successful CI build, package installation and offline tests do not establish that the audio interface, HID controls, PipeWire routing, latency, or desktop integration work on every installation. Other releases or derivatives may also be incompatible. Please report your distro, kernel, PipeWire and WirePlumber versions when reporting issues.
+**Compatibility is not guaranteed.** Linux Mint is the primary development target. Builds for Ubuntu 24.04 / Mint 22, Ubuntu 26.04 / Mint 27, Debian 13, Fedora, Arch Linux and Windows x64 are experimental; a successful CI build, package installation and offline tests do not establish that the audio interface, HID controls, PipeWire routing, latency, or desktop integration work on every installation. Other releases or derivatives may also be incompatible. Please report your distro, kernel, PipeWire and WirePlumber versions when reporting issues.
 
 All packages target x86-64. The Linux packages require a working PipeWire/WirePlumber session (including PipeWire's PulseAudio compatibility server). Quit E2Mix before upgrading and install only the package intended for your system. Windows builds require the official TOPPING Windows driver; the application does not replace it.
 
 | Target | Release asset | Installation |
 | --- | --- | --- |
 | Mint 22 / Ubuntu 24.04 | `*-ubuntu24.04-amd64.deb` | `sudo apt install ./PACKAGE.deb` |
+| Mint 27 / Ubuntu 26.04 | `*-ubuntu26.04-amd64.deb` | `sudo apt install ./PACKAGE.deb` |
 | Debian 13 | `*-debian13-amd64.deb` | `sudo apt install ./PACKAGE.deb` |
 | Fedora | `*-fedora*-x86_64.rpm` | `sudo dnf install ./PACKAGE.rpm` |
 | Arch Linux | `*.pkg.tar.zst` | `sudo pacman -U ./PACKAGE.pkg.tar.zst` |
@@ -44,7 +45,7 @@ Clone this repository or download its source, then open a terminal in the projec
 
 ```bash
 sudo apt update
-sudo apt install build-essential cmake pkg-config qt6-base-dev libhidapi-dev dpkg-dev python3 pipewire-bin pulseaudio-utils
+sudo apt install build-essential cmake pkg-config qt6-base-dev libhidapi-dev dpkg-dev python3 pipewire-bin pulseaudio-utils file
 bash install-linux.sh
 ```
 
